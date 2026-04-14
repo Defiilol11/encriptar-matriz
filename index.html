@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ArchCrypter Terminal</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="panel topbar">
+        <div class="top-actions">
+          <button id="sound-toggle" class="ghost-btn" onclick="toggleSound()">
+            Sonido: ON
+          </button>
+          <button
+            id="machine-toggle"
+            class="ghost-btn"
+            onclick="toggleMachinePanel()"
+          >
+            Modo maquina: OFF
+          </button>
+          <button class="ghost-btn" onclick="newPage()">Nueva hoja</button>
+          <button class="ghost-btn" onclick="exportPdf()">Guardar PDF</button>
+          <button class="ghost-btn" onclick="openSettings()">
+            Editar JSON
+          </button>
+        </div>
+        <h1 class="brand typewriter">archcrypter://session</h1>
+        <p id="alphabet-meta" class="subtitle">
+          Perfil: ASCII completo | Mod 97
+        </p>
+      </header>
+
+      <main class="layout">
+        <section class="main-column">
+          <section id="machine-panel" class="panel machine-panel hidden">
+            <div class="machine-header">
+              <h2>Vista de maquina</h2>
+              <span id="page-counter">Hojas guardadas: 0</span>
+            </div>
+            <div class="machine-stage">
+              <div class="machine-paper-zone">
+                <div id="paper-sheet" class="paper-sheet">
+                  <pre id="paper-text"></pre>
+                  <span class="paper-cursor">_</span>
+                </div>
+              </div>
+              <div class="machine-body">
+                <div class="machine-roller"></div>
+                <div id="machine-keyboard" class="machine-keyboard"></div>
+              </div>
+            </div>
+          </section>
+
+          <div class="panel controls">
+            <div class="tabs">
+              <button
+                id="tab-encrypt"
+                class="tab-btn active"
+                onclick="setMode('encrypt')"
+              >
+                Encriptar
+              </button>
+              <button
+                id="tab-decrypt"
+                class="tab-btn"
+                onclick="setMode('decrypt')"
+              >
+                Desencriptar
+              </button>
+            </div>
+
+            <div class="setup-grid">
+              <div class="config-col">
+                <label for="alphabet-select">Perfil de alfabeto</label>
+                <select id="alphabet-select" onchange="changeAlphabet()">
+                  <option value="ascii97">ASCII completo (mod 97)</option>
+                  <option value="es31">Español tecnico (mod 31)</option>
+                  <option value="en26">English A-Z (mod 26)</option>
+                  <option value="en27">English + espacio (mod 27)</option>
+                  <option value="pt31">Portugues tecnico (mod 31)</option>
+                  <option value="de31">Deutsch basico (mod 31)</option>
+                  <option value="ru34">Ruso + espacio (mod 34)</option>
+                  <option value="gr25">Griego + espacio (mod 25)</option>
+                  <option value="alnum37">
+                    Alfanumerico + espacio (mod 37)
+                  </option>
+                  <option value="hex16">Hexadecimal (mod 16)</option>
+                  <option value="base64">Base64 (mod 64)</option>
+                  <option value="custom-json">Personalizado JSON</option>
+                </select>
+
+                <label for="matrix-size">Tamano de matriz</label>
+                <select id="matrix-size" onchange="buildMatrixInput()">
+                  <option value="2">2x2</option>
+                  <option value="3" selected>3x3</option>
+                  <option value="4">4x4</option>
+                  <option value="5">5x5</option>
+                  <option value="6">6x6</option>
+                  <option value="7">7x7</option>
+                  <option value="8">8x8</option>
+                  <option value="9">9x9</option>
+                  <option value="10">10x10</option>
+                  <option value="11">11x11</option>
+                  <option value="12">12x12</option>
+                  <option value="13">13x13</option>
+                  <option value="14">14x14</option>
+                  <option value="15">15x15</option>
+                </select>
+
+                <button class="inline-btn" onclick="generateRandomKey()">
+                  Generar matriz aleatoria
+                </button>
+                <small id="key-status" class="status status-ok"
+                  >Verificando llave...</small
+                >
+              </div>
+
+              <div class="matrix-col">
+                <label>Llave de cifrado (K)</label>
+                <div
+                  id="dynamic-matrix-container"
+                  class="matrix-container"
+                ></div>
+              </div>
+            </div>
+
+            <div class="io-stack">
+              <div class="io-block">
+                <div class="label-row">
+                  <label id="input-label" for="input-text"
+                    >Texto a encriptar</label
+                  >
+                  <div class="inline-actions">
+                    <button
+                      class="inline-btn mini"
+                      onclick="pasteFromClipboard()"
+                    >
+                      Pegar
+                    </button>
+                    <button
+                      class="inline-btn mini"
+                      onclick="copyInputToClipboard()"
+                    >
+                      Copiar
+                    </button>
+                    <button class="inline-btn mini" onclick="clearInput()">
+                      Limpiar
+                    </button>
+                  </div>
+                </div>
+                <textarea
+                  id="input-text"
+                  rows="5"
+                  placeholder="Escribe el texto a procesar..."
+                ></textarea>
+              </div>
+
+              <button
+                id="process-btn"
+                class="primary-btn"
+                onclick="processText()"
+              >
+                Ejecutar encriptacion
+              </button>
+
+              <div class="io-block">
+                <div class="label-row">
+                  <label for="output-text">Resultado</label>
+                  <div class="inline-actions">
+                    <button class="inline-btn mini" onclick="transferText()">
+                      Intercambiar
+                    </button>
+                    <button class="inline-btn mini" onclick="copyToClipboard()">
+                      Copiar
+                    </button>
+                  </div>
+                </div>
+                <textarea id="output-text" rows="5" readonly></textarea>
+              </div>
+            </div>
+          </div>
+
+          <section id="viz-panel" class="panel hidden">
+            <h2>Trazado matematico</h2>
+            <div id="viz-content" class="viz-content"></div>
+          </section>
+        </section>
+
+        <aside class="panel dictionary">
+          <h2>Tabla de referencia</h2>
+          <p id="dictionary-hint">Caracter -> valor</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Caracter</th>
+                  <th>Valor</th>
+                </tr>
+              </thead>
+              <tbody id="reference-tbody"></tbody>
+            </table>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <div id="settings-modal" class="modal hidden">
+      <div class="modal-card">
+        <h2>Editor de perfil JSON</h2>
+        <p>
+          Define un perfil con <strong>mode</strong>: <strong>custom</strong> o
+          <strong>ascii-range</strong>. Al guardar, se aplicara como
+          <strong>Personalizado JSON</strong>.
+        </p>
+        <textarea id="json-settings" rows="14"></textarea>
+        <div class="modal-actions">
+          <button class="inline-btn" onclick="closeSettings()">Cancelar</button>
+          <button class="primary-btn" onclick="saveSettings()">
+            Guardar y aplicar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
